@@ -1,0 +1,1179 @@
+```{r}
+# Cargar las librerías necesarias
+library(phyloseq)
+library(dplyr)
+
+# Cargar las tablas (ajusta las rutas de los archivos según sea necesario)
+metadata <- read.csv("metadata.csv", header = TRUE, row.names = 1)
+taxonomy <- read.csv("taxonomy.csv", header = TRUE, row.names = 1)
+feature_table <- read.csv("feature-table.csv", header = TRUE, row.names = 1)
+
+# Crear el objeto de Phyloseq a partir de las tablas cargadas
+OTU <- otu_table(as.matrix(feature_table), taxa_are_rows = TRUE)
+TAX <- tax_table(as.matrix(taxonomy))
+META <- sample_data(metadata)
+physeq <- phyloseq(OTU, TAX, META)
+
+# Calcular promedio inicial de reads por muestra
+promedio_reads_inicial <- mean(sample_sums(physeq))
+cat("Promedio de reads inicial por muestra:", promedio_reads_inicial, "\n")
+
+# Filtrado: eliminar features con solo un conteo en toda la tabla
+physeq_filtered <- prune_taxa(taxa_sums(physeq) > 1, physeq)
+promedio_reads_filtrado <- mean(sample_sums(physeq_filtered))
+cat("Promedio de reads después de filtrar taxa únicos por muestra:", promedio_reads_filtrado, "\n")
+
+# Filtrado por abundancia media
+abundancia_media <- taxa_sums(physeq_filtered) / nsamples(physeq_filtered)
+physeq_abundancia_filtrada <- prune_taxa(abundancia_media > 0, physeq_filtered)
+promedio_reads_abundancia <- mean(sample_sums(physeq_abundancia_filtrada))
+cat("Promedio de reads después de filtrar por abundancia media por muestra:", promedio_reads_abundancia, "\n")
+
+# Filtrado por varianza usando rango intercuartil del 10%
+varianza <- apply(otu_table(physeq_abundancia_filtrada), 1, var)
+q10 <- quantile(varianza, probs = 0.10)
+physeq_varianza_filtrada <- prune_taxa(varianza >= q10, physeq_abundancia_filtrada)
+promedio_reads_varianza <- mean(sample_sums(physeq_varianza_filtrada))
+cat("Promedio de reads después de filtrar por varianza por muestra:", promedio_reads_varianza, "\n")
+
+# Rarefacción a la librería mínima min_lib <- min(sample_sums(physeq_varianza_filtrada))
+physeq_rarefaccionada <- rarefy_even_depth(physeq_varianza_filtrada, sample.size = min_lib, rngseed = 123)
+promedio_reads_rarefaccionada <- mean(sample_sums(physeq_rarefaccionada))
+cat("Promedio de reads después de rarefacción por muestra:", promedio_reads_rarefaccionada, "\n")
+
+# Escalado Total Sum Scale (TSS)
+otu_table(physeq_rarefaccionada) <- transform_sample_counts(physeq_rarefaccionada, function(x) x / sum(x))
+promedio_reads_tss <- mean(sample_sums(physeq_rarefaccionada))
+cat("Promedio de reads después de escalado TSS por muestra:", promedio_reads_tss, "\n")
+
+```
+
+```{r}
+# Cargar las librerías necesarias
+library(phyloseq)
+library(dplyr)
+
+# Cargar las tablas (ajusta las rutas de los archivos según sea necesario)
+metadata <- read.csv("metadata.csv", header = TRUE, row.names = 1)
+taxonomy <- read.csv("taxonomy.csv", header = TRUE, row.names = 1)
+feature_table <- read.csv("feature-table.csv", header = TRUE, row.names = 1)
+
+# Crear el objeto de Phyloseq a partir de las tablas cargadas
+OTU <- otu_table(as.matrix(feature_table), taxa_are_rows = TRUE)
+TAX <- tax_table(as.matrix(taxonomy))
+META <- sample_data(metadata)
+physeq <- phyloseq(OTU, TAX, META)
+
+# Total de reads iniciales
+total_reads_inicial <- sum(sample_sums(physeq))
+cat("Total de reads iniciales:", total_reads_inicial, "\n")
+
+# Filtrado: eliminar features con solo un conteo en toda la tabla
+physeq_filtered <- prune_taxa(taxa_sums(physeq) > 1, physeq)
+total_reads_filtrado <- sum(sample_sums(physeq_filtered))
+cat("Total de reads después de filtrar taxa únicos:", total_reads_filtrado, "\n")
+
+# Filtrado por abundancia media
+abundancia_media <- taxa_sums(physeq_filtered) / nsamples(physeq_filtered)
+physeq_abundancia_filtrada <- prune_taxa(abundancia_media > 0, physeq_filtered)
+total_reads_abundancia <- sum(sample_sums(physeq_abundancia_filtrada))
+cat("Total de reads después de filtrar por abundancia media:", total_reads_abundancia, "\n")
+
+# Filtrado por varianza usando rango intercuartil del 10%
+varianza <- apply(otu_table(physeq_abundancia_filtrada), 1, var)
+q10 <- quantile(varianza, probs = 0.10)
+physeq_varianza_filtrada <- prune_taxa(varianza >= q10, physeq_abundancia_filtrada)
+total_reads_varianza <- sum(sample_sums(physeq_varianza_filtrada))
+cat("Total de reads después de filtrar por varianza:", total_reads_varianza, "\n")
+
+# Rarefacción a la librería mínima
+min_lib <- min(sample_sums(physeq_varianza_filtrada))
+physeq_rarefaccionada <- rarefy_even_depth(physeq_varianza_filtrada, sample.size = min_lib, rngseed = 222)
+total_reads_rarefaccionada <- sum(sample_sums(physeq_rarefaccionada))
+cat("Total de reads después de rarefacción:", total_reads_rarefaccionada, "\n")
+
+# Escalado Total Sum Scale (TSS)
+otu_table(physeq_rarefaccionada) <- transform_sample_counts(physeq_rarefaccionada, function(x) x / sum(x))
+cat("Total de reads después de escalado TSS:", sum(sample_sums(physeq_rarefaccionada)), "\n")
+
+```
+
+```{r}
+# Cargar las librerías necesarias
+library(phyloseq)
+library(dplyr)
+
+# Cargar las tablas (ajusta las rutas de los archivos según sea necesario)
+metadata <- read.csv("metadata.csv", header = TRUE, row.names = 1)
+taxonomy <- read.csv("taxonomy.csv", header = TRUE, row.names = 1)
+feature_table <- read.csv("feature-table.csv", header = TRUE, row.names = 1)
+
+# Crear el objeto de Phyloseq a partir de las tablas cargadas
+OTU <- otu_table(as.matrix(feature_table), taxa_are_rows = TRUE)
+TAX <- tax_table(as.matrix(taxonomy))
+META <- sample_data(metadata)
+physeq <- phyloseq(OTU, TAX, META)
+
+# Filtrado: eliminar features con solo un conteo en toda la tabla
+physeq_filtered <- prune_taxa(taxa_sums(physeq) > 1, physeq)
+
+# Filtrado por abundancia media
+abundancia_media <- taxa_sums(physeq_filtered) / nsamples(physeq_filtered)
+physeq_abundancia_filtrada <- prune_taxa(abundancia_media > 0, physeq_filtered)
+
+# Filtrado por varianza usando rango intercuartil del 10%
+varianza <- apply(otu_table(physeq_abundancia_filtrada), 1, var)
+q10 <- quantile(varianza, probs = 0.10)
+physeq_varianza_filtrada <- prune_taxa(varianza >= q10, physeq_abundancia_filtrada)
+
+# Rarefacción a la librería mínima
+min_lib <- min(sample_sums(physeq_varianza_filtrada))
+physeq_rarefaccionada <- rarefy_even_depth(physeq_varianza_filtrada, sample.size = min_lib, rngseed = 123)
+
+# Escalado Total Sum Scale (TSS)
+otu_table(physeq_rarefaccionada) <- transform_sample_counts(physeq_rarefaccionada, function(x) x / sum(x))
+
+# Mostrar un resumen del objeto final para verificar
+physeq_rarefaccionada
+
+```
+```{r}
+# Cargar las librerías necesarias
+library(phyloseq)
+library(ggplot2)
+library(dplyr)
+
+# Agrupar a nivel de Phylum
+physeq_phylum <- tax_glom(physeq, "Phylum")
+
+# Calcular la abundancia relativa
+physeq_phylum_abund <- transform_sample_counts(physeq_phylum, function(x) x / sum(x))
+
+# Convertir a data.frame para usar con ggplot
+physeq_phylum_abund_df <- psmelt(physeq_phylum_abund)
+
+# Calcular la abundancia total por Phylum y seleccionar los 10 más abundantes
+top_phyla <- physeq_phylum_abund_df %>%
+  group_by(Phylum) %>%
+  summarize(TotalAbundance = sum(Abundance)) %>%
+  arrange(desc(TotalAbundance)) %>%
+  slice_head(n = 10) %>%
+  pull(Phylum)
+
+# Crear una nueva columna que agrupe los phyla fuera del top 10 como "Less Abundant Phylum"
+physeq_phylum_abund_df <- physeq_phylum_abund_df %>%
+  mutate(Phylum = ifelse(Phylum %in% top_phyla, Phylum, "Less Abundant Phylum"))
+
+# Crear el barplot con los 10 phyla más abundantes y el resto agrupado
+ggplot(physeq_phylum_abund_df, aes(x = Sample, y = Abundance, fill = Phylum)) +
+  geom_bar(stat = "identity", position = "stack") +
+  facet_wrap(~ Station, scales = "free_x") + # Organizar por estaciones
+  theme(axis.text.x = element_text(angle = 90, hjust = 1)) +
+  labs(x = "Sample", y = "Relative Abundance", fill = "Phylum") +
+  ggtitle("Distribución de la Abundancia Relativa de los 10 Phyla Más Abundantes (otros como 'Less Abundant Phylum') por Estación y Grupo 'Bulk'")
+
+```
+
+
+```{r}
+# Cargar las librerías necesarias
+library(phyloseq)
+library(ggplot2)
+library(dplyr)
+
+# Agrupar a nivel de Phylum
+physeq_phylum <- tax_glom(physeq, "Phylum")
+
+# Calcular la abundancia relativa
+physeq_phylum_abund <- transform_sample_counts(physeq_phylum, function(x) x / sum(x))
+
+# Convertir a data.frame para usar con ggplot
+physeq_phylum_abund_df <- psmelt(physeq_phylum_abund)
+
+# Calcular la abundancia total por Phylum y seleccionar los 10 más abundantes
+top_phyla <- physeq_phylum_abund_df %>%
+  group_by(Phylum) %>%
+  summarize(TotalAbundance = sum(Abundance)) %>%
+  arrange(desc(TotalAbundance)) %>%
+  slice_head(n = 5) %>%
+  pull(Phylum)
+
+# Agrupar los phyla fuera del top 10 como "Less Abundant Phylum"
+physeq_phylum_abund_df <- physeq_phylum_abund_df %>%
+  mutate(Phylum = ifelse(Phylum %in% top_phyla, Phylum, "Less Abundant Phylum"))
+
+# Crear nuevas columnas para 'Season' y 'Site', capturando correctamente Bulk
+physeq_phylum_abund_df <- physeq_phylum_abund_df %>%
+  mutate(Season = case_when(
+    grepl("Bulk", Sample) ~ "Bulk",    # Detectar Bulk explícitamente
+    grepl("S$", Sample) ~ "Summer",   # Capturar Summer
+    grepl("W$", Sample) ~ "Winter",   # Capturar Winter
+    TRUE ~ "Unknown"                  # Manejar cualquier otro caso
+  ),
+  Site = case_when(
+    grepl("^A", Sample) ~ "A",
+    grepl("^B", Sample) ~ "B",
+    grepl("Bulk", Sample) ~ "Bulk",   # Etiquetar Bulk como sitio propio
+    TRUE ~ "Unknown"                  # Manejar cualquier otro caso
+  ))
+
+# --- Fusionar las muestras Bulk en una sola barra ---
+bulk_merged <- physeq_phylum_abund_df %>%
+  filter(Season == "Bulk") %>%
+  group_by(Phylum) %>%
+  summarize(Abundance = mean(Abundance)) %>%
+  mutate(Site = "Bulk", Season = "Bulk")
+
+# --- Fusionar Summer y Winter con sitios separados ---
+season_abund <- physeq_phylum_abund_df %>%
+  filter(Season %in% c("Summer", "Winter")) %>%
+  group_by(Site, Season, Phylum) %>%
+  summarize(Abundance = mean(Abundance), .groups = "drop")
+
+# --- Combinar Bulk con Summer y Winter ---
+final_abund_df <- bind_rows(bulk_merged, season_abund)
+
+# Ajustar el orden de los factores para facilitar el gráfico
+final_abund_df$Season <- factor(final_abund_df$Season, levels = c("Bulk", "Summer", "Winter"))
+final_abund_df$Site <- factor(final_abund_df$Site, levels = c("Bulk", "A", "B"))
+
+# --- Crear el gráfico final ---
+ggplot(final_abund_df, aes(x = Site, y = Abundance, fill = Phylum)) +
+  geom_bar(stat = "identity", position = "stack") +
+  facet_grid(. ~ Season, scales = "free_x", space = "free") +
+  theme(
+    axis.text.x = element_text(angle = 0, hjust = 0.5),
+    strip.text = element_text(size = 10, face = "bold"),
+    strip.background = element_rect(fill = "white", color = "black"),
+    panel.background = element_blank(),
+    panel.grid = element_line(colour = "grey90")
+  ) +
+  labs(x = "Site", y = "Relative Abundance", fill = "Phylum") +
+  ggtitle("") +
+  scale_fill_brewer(palette = "Set1")  # o la que uses
+
+```
+
+```{r}
+# Cargar las librerías necesarias
+library(phyloseq)
+library(dplyr)
+
+# Agrupar a nivel de Phylum
+physeq_phylum <- tax_glom(physeq, "Phylum")
+
+# Calcular la abundancia relativa
+physeq_phylum_abund <- transform_sample_counts(physeq_phylum, function(x) x / sum(x))
+
+# Convertir a data.frame
+physeq_phylum_abund_df <- psmelt(physeq_phylum_abund)
+
+# Agrupar por estación y sitio para calcular la abundancia relativa promedio
+physeq_group_abund_df <- physeq_phylum_abund_df %>%
+  mutate(
+    Season = case_when(
+      grepl("S$", Sample) ~ "Summer",
+      grepl("W$", Sample) ~ "Winter",
+      TRUE ~ "Bulk"
+    ),
+    Site = case_when(
+      grepl("^A", Sample) ~ "A",
+      grepl("^B", Sample) ~ "B",
+      TRUE ~ "Bulk"
+    )
+  ) %>%
+  group_by(Season, Site, Phylum) %>%
+  summarize(TotalAbundance = sum(Abundance)) %>%
+  arrange(Season, Site, desc(TotalAbundance)) %>%
+  mutate(Percentage = TotalAbundance / sum(TotalAbundance) * 100)
+
+# Filtrar los tres filos más abundantes por estación y sitio
+top_three_abundance <- physeq_group_abund_df %>%
+  group_by(Season, Site) %>%
+  slice_max(order_by = TotalAbundance, n = 3)
+
+# Mostrar los resultados
+print(top_three_abundance)
+
+```
+
+```{r}
+# Ver los nombres de las muestras en el objeto phyloseq
+sample_names(physeq)
+# Verificar la distribución de las estaciones en el objeto phyloseq
+table(sample_data(physeq)$Station)
+
+
+# Verificar cuántas muestras quedan después de filtrar
+table(sample_data(physeq_filtered)$Station)
+
+
+```
+
+```{r}
+# Ver los valores de diversidad alfa (Shannon) para las muestras de Bulk
+alpha_div <- estimate_richness(physeq, measures = "Shannon")
+alpha_div$Station <- sample_data(physeq)$Station
+
+# Verificar los valores de Shannon para las muestras de Bulk
+alpha_div[alpha_div$Station == "Winter", ]
+# Ver los valores de diversidad alfa (Shannon) para las muestras de Bulk
+alpha_div <- estimate_richness(physeq, measures = "Shannon")
+alpha_div$Station <- sample_data(physeq)$Station
+
+# Verificar los valores de Shannon para las muestras de Bulk
+alpha_div[alpha_div$Station == "Summer", ]
+# Ver los valores de diversidad alfa (Shannon) para las muestras de Bulk
+alpha_div <- estimate_richness(physeq, measures = "Shannon")
+alpha_div$Station <- sample_data(physeq)$Station
+
+# Verificar los valores de Shannon para las muestras de Bulk
+alpha_div[alpha_div$Station == "Bulk", ]
+
+```
+```{r}
+# Instalar y cargar el paquete FSA si no está ya instalado
+if (!require("FSA")) install.packages("FSA")
+library(FSA)
+
+# Realizar la prueba de Dunn para comparaciones post-hoc tras Kruskal-Wallis
+dunn_test <- dunnTest(Shannon ~ Station, data = alpha_div, method = "bonferroni")
+
+# Ver los resultados
+print(dunn_test)
+```
+```{r}
+# Cargar las librerías necesarias
+library(ggplot2)
+library(dplyr)
+
+# Calcular la diversidad alfa (Shannon) con las muestras ya filtradas en phyloseq
+alpha_div <- estimate_richness(physeq, measures = "Shannon")
+
+# Añadir las estaciones a los datos de diversidad alfa
+alpha_div$Station <- sample_data(physeq)$Station
+
+# Visualización de la diversidad alfa (Shannon) por estación con colores y mejoras estéticas
+ggplot(alpha_div, aes(x = Station, y = Shannon, fill = Station)) +
+  geom_boxplot(outlier.shape = NA, color = "black", alpha = 0.7) +  # Colorear los boxplots y ajustar transparencia
+  geom_jitter(width = 0.1, size = 3, shape = 21, color = "black", fill = "white") +  # Ajustar los puntos
+  scale_fill_manual(values = c("Winter" = "#4C9BFF", "Summer" = "#FFD700", "Bulk" = "#FF1391")) +  # Asignar colores a cada estación
+  labs(x = "Station", y = "Shannon Diversity Index", title = "") +
+  theme_minimal(base_size = 14) +  # Tema minimalista
+  theme(
+    axis.title = element_text(size = 14, face = "bold"),  # Títulos de los ejes en negrita
+    axis.text = element_text(size = 12),  # Ajustar el tamaño de los textos de los ejes
+    plot.title = element_text(size = 16, face = "bold", hjust = 0.5),  # Título en negrita y centrado
+    legend.position = "left"  # Eliminar la leyenda
+  ) 
+
+```
+```{r}
+# Ver los valores de diversidad alfa (Shannon) para las muestras de Bulk
+alpha_div <- estimate_richness(physeq, measures = "Shannon")
+alpha_div$Site <- sample_data(physeq)$Site
+
+# Verificar los valores de Shannon para las muestras de Bulk
+alpha_div[alpha_div$Site == "Winter", ]
+# Ver los valores de diversidad alfa (Shannon) para las muestras de Bulk
+alpha_div <- estimate_richness(physeq, measures = "Shannon")
+alpha_div$Site <- sample_data(physeq)$Site
+
+# Verificar los valores de Shannon para las muestras de Bulk
+alpha_div[alpha_div$Site == "Summer", ]
+# Ver los valores de diversidad alfa (Shannon) para las muestras de Bulk
+alpha_div <- estimate_richness(physeq, measures = "Shannon")
+alpha_div$Site <- sample_data(physeq)$Site
+
+# Verificar los valores de Shannon para las muestras de Bulk
+alpha_div[alpha_div$Station == "Bulk", ]
+```
+
+```{r}
+# Cargar las librerías necesarias
+library(ggplot2)
+library(dplyr)
+
+# Calcular la diversidad alfa (Shannon) con las muestras ya filtradas en phyloseq
+alpha_div <- estimate_richness(physeq, measures = "Shannon")
+
+# Añadir las estaciones a los datos de diversidad alfa
+alpha_div$Site <- sample_data(physeq)$Site
+
+# Visualización de la diversidad alfa (Shannon) por estación con colores y mejoras estéticas
+ggplot(alpha_div, aes(x = Site, y = Shannon, fill = Site)) +
+  geom_boxplot(outlier.shape = NA, color = "black", alpha = 0.7) +  # Colorear los boxplots y ajustar transparencia
+  geom_jitter(width = 0.1, size = 3, shape = 21, color = "black", fill = "white") +  # Ajustar los puntos
+  scale_fill_manual(values = c("A" = "#2FFBFF", "B" = "#DF4F1C", "Bulk" = "#8E44AD")) +  # Asignar colores a cada estación
+  labs(x = "Sampling Point", y = "Shannon Diversity Index", title = "Alpha Diversity (Shannon) by Sampling point") +
+  theme_minimal(base_size = 14) +  # Tema minimalista
+  theme(
+    axis.title = element_text(size = 14, face = "bold"),  # Títulos de los ejes en negrita
+    axis.text = element_text(size = 12),  # Ajustar el tamaño de los textos de los ejes
+    plot.title = element_text(size = 16, face = "bold", hjust = 0.5),  # Título en negrita y centrado
+    legend.position = "left"  # Eliminar la leyenda
+  ) 
+
+```
+```{r}
+# Cargar las librerías necesarias
+library(phyloseq)
+library(vegan)
+library(ggplot2)
+library(pairwiseAdonis)
+
+# Calcular la matriz de distancias de Bray-Curtis
+bray_dist <- distance(physeq, method = "bray")
+
+# 1. Realizar PERMANOVA usando betadisper para evaluar la homogeneidad de la dispersión entre estaciones
+permanova_result <- betadisper(bray_dist, group = sample_data(physeq)$Station)
+print(permanova_result)
+
+# Realizar prueba de PERMANOVA sobre dispersión
+anova_permanova_result <- anova(permanova_result)
+print(anova_permanova_result)
+
+# 2. Realizar comparaciones pairwise PERMANOVA con la función pairwiseAdonis
+pairwise_permanova_result <- pairwise.adonis(bray_dist, factors = sample_data(physeq)$Station)
+print(pairwise_permanova_result)
+
+# 3. Realizar PCoA usando la matriz de distancias de Bray-Curtis
+pcoa_result <- ordinate(physeq, method = "PCoA", distance = bray_dist)
+
+# Extraer los porcentajes de varianza explicada por cada eje
+explained_var <- pcoa_result$values$Relative_eig * 100
+xlab <- paste0("PCoA Axis 1 (", round(explained_var[1], 2), "%)")
+ylab <- paste0("PCoA Axis 2 (", round(explained_var[2], 2), "%)")
+
+# Visualizar el PCoA con elipses
+pcoa_plot <- ggplot(as.data.frame(pcoa_result$vectors), aes(x = Axis.1, y = Axis.2, color = sample_data(physeq)$Station)) +
+  geom_point(size = 3) +  # Puntos en el gráfico
+  stat_ellipse(type = "t", level = 0.95, aes(group = sample_data(physeq)$Station)) +  # Elipses para cada estación
+  scale_color_manual(values = c("Winter" = "#4C9BFF", "Summer" = "#FF111C", "Bulk" = "#8E44AD")) +  # Colores para cada estación
+  labs(title = "PCoA of Bray-Curtis Distances by Station",
+       x = xlab, y = ylab) +
+  theme_minimal(base_size = 14) +
+  theme(legend.title = element_blank())  # Eliminar el título de la leyenda
+
+# Mostrar el gráfico
+print(pcoa_plot)
+```
+```{r}
+# Calcular la matriz de distancias de Bray-Curtis
+bray_dist <- distance(physeq, method = "bray")
+
+# Evaluar la homogeneidad de la dispersión entre los grupos
+dispersion <- betadisper(bray_dist, group = sample_data(physeq)$Station)
+
+# ANOVA para probar diferencias en dispersión
+anova_dispersion <- anova(dispersion)
+print(anova_dispersion)
+
+# Post-hoc para comparaciones por pares
+posthoc_dispersion <- TukeyHSD(dispersion)
+print(posthoc_dispersion)
+
+```
+
+```{r}
+# Cargar las librerías necesarias
+library(phyloseq)
+library(dplyr)
+
+# Cargar las tablas (ajusta las rutas de los archivos según sea necesario)
+metadata <- read.csv("metadata.csv", header = TRUE, row.names = 1)
+taxonomy <- read.csv("taxonomy.csv", header = TRUE, row.names = 1)
+feature_table <- read.csv("feature-table.csv", header = TRUE, row.names = 1)
+
+# Crear el objeto de Phyloseq a partir de las tablas cargadas
+OTU <- otu_table(as.matrix(feature_table), taxa_are_rows = TRUE)
+TAX <- tax_table(as.matrix(taxonomy))
+META <- sample_data(metadata)
+physeq <- phyloseq(OTU, TAX, META)
+
+# Filtrado: eliminar features con solo un conteo en toda la tabla
+physeq_filtered <- prune_taxa(taxa_sums(physeq) > 1, physeq)
+
+# Filtrado por abundancia media
+abundancia_media <- taxa_sums(physeq_filtered) / nsamples(physeq_filtered)
+physeq_abundancia_filtrada <- prune_taxa(abundancia_media > 0, physeq_filtered)
+
+# Filtrado por varianza usando el rango intercuartil del 10%
+varianza <- apply(otu_table(physeq_abundancia_filtrada), 1, var)
+q10 <- quantile(varianza, probs = 0.10)
+physeq_varianza_filtrada <- prune_taxa(varianza >= q10, physeq_abundancia_filtrada)
+
+# Rarefacción a la librería mínima
+min_lib <- min(sample_sums(physeq_varianza_filtrada))
+physeq_rarefaccionada <- rarefy_even_depth(physeq_varianza_filtrada, sample.size = min_lib, rngseed = 123)
+
+# Escalado Total Sum Scale (TSS)
+otu_table(physeq_rarefaccionada) <- transform_sample_counts(physeq_rarefaccionada, function(x) x / sum(x))
+
+# Mostrar un resumen del objeto final para verificar
+physeq_rarefaccionada
+
+```
+```{r}
+# Instalar y cargar las librerías necesarias si no están instaladas
+if(!require(UpSetR)) install.packages("UpSetR")
+if(!require(ggvenn)) install.packages("ggvenn")
+if(!require(dplyr)) install.packages("dplyr")
+if(!require(phyloseq)) install.packages("phyloseq")
+
+library(UpSetR)
+library(ggvenn)
+library(dplyr)
+library(phyloseq)
+# Niveles taxonómicos a analizar (sin "Kingdom")
+taxonomic_levels <- c("Phylum", "Class", "Order", "Family", "Genus", "Species")
+
+# Función para generar gráficos UpSet y Venn en cada nivel taxonómico
+create_plots <- function(physeq_obj, tax_rank) {
+  # Agrupar a nivel del taxón especificado
+  physeq_tax <- tax_glom(physeq_obj, taxrank = tax_rank)
+  
+  # Extraer la tabla OTU y taxonomía por nivel
+  otu_tax <- as.data.frame(otu_table(physeq_tax))
+  taxonomy_tax <- as.data.frame(tax_table(physeq_tax))
+  
+  # Añadir la información taxonómica a la tabla OTU
+  otu_tax[[tax_rank]] <- taxonomy_tax[[tax_rank]]
+  
+  # Sumar las abundancias por el nivel taxonómico seleccionado
+  abundance_tax <- otu_tax %>%
+    group_by(.data[[tax_rank]]) %>%
+    summarise(across(everything(), sum, na.rm = TRUE)) %>%
+    filter(!is.na(.data[[tax_rank]]))  # Eliminar filas sin información del nivel
+
+  # Crear datos de presencia/ausencia para cada categoría (Winter, Summer, Bulk)
+  winter_tax <- abundance_tax %>% select(all_of(tax_rank), ends_with("W")) %>% mutate(Presence = rowSums(.[-1]) > 0)
+  summer_tax <- abundance_tax %>% select(all_of(tax_rank), ends_with("S")) %>% mutate(Presence = rowSums(.[-1]) > 0)
+  bulk_tax <- abundance_tax %>% select(all_of(tax_rank), starts_with("Bulk")) %>% mutate(Presence = rowSums(.[-1]) > 0)
+
+  # Crear una tabla de presencia/ausencia para UpSet
+  tax_presence <- data.frame(
+    Taxon = abundance_tax[[tax_rank]],
+    Winter = as.integer(winter_tax$Presence),
+    Summer = as.integer(summer_tax$Presence),
+    Bulk = as.integer(bulk_tax$Presence)
+  )
+
+  # Graficar el UpSet
+  upset_title <- paste("UpSet Plot of", tax_rank, "Level")
+  print(upset_title)
+  print(upset(tax_presence, sets = c("Winter", "Summer", "Bulk"),
+        order.by = "freq",
+        main.bar.color = "dodgerblue",
+        sets.bar.color = "skyblue",
+        matrix.color = "black",
+        sets.x.label = "Set Size"))
+
+  # Preparar lista de taxones para diagrama de Venn
+  tax_list <- list(
+    Winter = tax_presence$Taxon[tax_presence$Winter == 1],
+    Summer = tax_presence$Taxon[tax_presence$Summer == 1],
+    Bulk = tax_presence$Taxon[tax_presence$Bulk == 1]
+  )
+
+  # Graficar el diagrama de Venn
+  venn_title <- paste("Venn Diagram of", tax_rank, "Level")
+  print(venn_title)
+  print(ggvenn(tax_list, show_percentage = TRUE, fill_color = c("skyblue", "salmon", "lightgreen")) +
+    ggtitle(venn_title) +
+    theme(plot.title = element_text(hjust = 0.5, size = 14, face = "bold")))
+}
+
+# Crear gráficos para cada nivel taxonómico en taxonomic_levels
+for (level in taxonomic_levels) {
+  create_plots(physeq_rarefaccionada, level)
+}
+
+```
+```{r}
+# Cargar las librerías necesarias
+if(!require(UpSetR)) install.packages("UpSetR")
+if(!require(ggvenn)) install.packages("ggvenn")
+if(!require(dplyr)) install.packages("dplyr")
+if(!require(phyloseq)) install.packages("phyloseq")
+
+library(UpSetR)
+library(ggvenn)
+library(dplyr)
+library(phyloseq)
+
+# Función para análisis y extracción de datos relevantes a nivel de género
+analyze_genus_level <- function(physeq_obj) {
+  # Agrupar a nivel de Género
+  physeq_genus <- tax_glom(physeq_obj, taxrank = "Genus")
+  
+  # Extraer la tabla OTU y taxonomía por género
+  otu_genus <- as.data.frame(otu_table(physeq_genus))
+  taxonomy_genus <- as.data.frame(tax_table(physeq_genus))
+  
+  # Añadir la información taxonómica a la tabla OTU
+  otu_genus[["Genus"]] <- taxonomy_genus[["Genus"]]
+  
+  # Sumar las abundancias por género
+  abundance_genus <- otu_genus %>%
+    group_by(Genus) %>%
+    summarise(across(everything(), sum, na.rm = TRUE)) %>%
+    filter(!is.na(Genus))  # Eliminar filas sin información del nivel
+
+  # Crear datos de presencia/ausencia para cada categoría (Winter, Summer, Bulk)
+  winter_genus <- abundance_genus %>% select(Genus, ends_with("W")) %>% mutate(Presence = rowSums(.[-1]) > 0)
+  summer_genus <- abundance_genus %>% select(Genus, ends_with("S")) %>% mutate(Presence = rowSums(.[-1]) > 0)
+  bulk_genus <- abundance_genus %>% select(Genus, starts_with("Bulk")) %>% mutate(Presence = rowSums(.[-1]) > 0)
+
+  # Crear una tabla de presencia/ausencia
+  genus_presence <- data.frame(
+    Taxon = abundance_genus[["Genus"]],
+    Winter = as.integer(winter_genus$Presence),
+    Summer = as.integer(summer_genus$Presence),
+    Bulk = as.integer(bulk_genus$Presence)
+  )
+
+  # Calcular géneros exclusivos de cada categoría
+  exclusive_winter <- sum(genus_presence$Winter == 1 & genus_presence$Summer == 0 & genus_presence$Bulk == 0)
+  exclusive_summer <- sum(genus_presence$Summer == 1 & genus_presence$Winter == 0 & genus_presence$Bulk == 0)
+  exclusive_bulk <- sum(genus_presence$Bulk == 1 & genus_presence$Winter == 0 & genus_presence$Summer == 0)
+  
+  # Calcular géneros compartidos entre categorías
+  shared_all <- sum(genus_presence$Winter == 1 & genus_presence$Summer == 1 & genus_presence$Bulk == 1)
+  shared_winter_summer <- sum(genus_presence$Winter == 1 & genus_presence$Summer == 1 & genus_presence$Bulk == 0)
+  shared_winter_bulk <- sum(genus_presence$Winter == 1 & genus_presence$Bulk == 1 & genus_presence$Summer == 0)
+  shared_summer_bulk <- sum(genus_presence$Summer == 1 & genus_presence$Bulk == 1 & genus_presence$Winter == 0)
+  
+  # Calcular el total de géneros presentes en cada categoría
+  total_winter <- sum(genus_presence$Winter)
+  total_summer <- sum(genus_presence$Summer)
+  total_bulk <- sum(genus_presence$Bulk)
+  
+  # Imprimir resultados relevantes
+  cat("Número total de géneros:\n")
+  cat("Winter:", total_winter, "\nSummer:", total_summer, "\nBulk:", total_bulk, "\n")
+  
+  cat("\nNúmero de géneros exclusivos:\n")
+  cat("Winter:", exclusive_winter, "\nSummer:", exclusive_summer, "\nBulk:", exclusive_bulk, "\n")
+  
+  cat("\nNúmero de géneros compartidos:\n")
+  cat("Entre todas las categorías:", shared_all, "\nEntre Winter y Summer:", shared_winter_summer,
+      "\nEntre Winter y Bulk:", shared_winter_bulk, "\nEntre Summer y Bulk:", shared_summer_bulk, "\n")
+  
+  # Generar gráficos
+  # UpSet Plot
+  print(upset(genus_presence, sets = c("Winter", "Summer", "Bulk"),
+        order.by = "freq",
+        main.bar.color = "dodgerblue",
+        sets.bar.color = "skyblue",
+        matrix.color = "black",
+        sets.x.label = "Number of Genera"))
+  
+  # Venn Diagram
+  genus_list <- list(
+    Winter = genus_presence$Taxon[genus_presence$Winter == 1],
+    Summer = genus_presence$Taxon[genus_presence$Summer == 1],
+    Bulk = genus_presence$Taxon[genus_presence$Bulk == 1]
+  )
+  print(ggvenn(genus_list, show_percentage = TRUE, fill_color = c("skyblue", "salmon", "lightgreen")) +
+    ggtitle("Venn Diagram of Genus Level") +
+    theme(plot.title = element_text(hjust = 0.5, size = 14, face = "bold")))
+}
+
+# Llamar a la función para análisis a nivel de Género
+analyze_genus_level(physeq_rarefaccionada)
+
+```
+
+#REDES DE Correlación
+
+```{r}
+# Instalar y cargar las librerías necesarias
+necessary_packages <- c("phyloseq", "magrittr", "microeco", "file2meco", 
+                        "SpiecEasi", "igraph", "rgexf", "ggplot2", "dplyr")
+for (package in necessary_packages) {
+  if (!require(package, character.only = TRUE)) {
+    install.packages(package, dependencies = TRUE)
+    library(package, character.only = TRUE)
+  }
+}
+
+# Cargar las tablas desde archivos
+otu_table_in <- read.csv("feature-table.csv", row.names = 1, header = TRUE, check.names = FALSE)
+taxonomy <- read.csv("taxonomy_1.csv", row.names = 1, header = TRUE, check.names = FALSE)
+metadata <- read.csv("metadata.csv", row.names = 1, header = TRUE, check.names = FALSE)
+
+# Verificar nombres de columnas en metadata y en la tabla OTU
+if (!all(colnames(otu_table_in) %in% rownames(metadata))) {
+  stop("Error: Los nombres de muestras en la tabla OTU y metadata no coinciden.")
+}
+
+# Convertir datos a objetos de phyloseq
+OTU <- otu_table(as.matrix(otu_table_in), taxa_are_rows = TRUE)
+TAX <- tax_table(as.matrix(taxonomy))
+META <- sample_data(metadata)
+
+# Crear objeto phyloseq
+ps <- phyloseq(OTU, TAX, META)
+
+# Reemplazar valores NA o vacíos en Phylum por "Unclassified"
+tax_table(ps)[is.na(tax_table(ps)[, "Phylum"]), "Phylum"] <- "Unclassified"
+tax_table(ps)[tax_table(ps)[, "Phylum"] == "", "Phylum"] <- "Unclassified"
+
+# Agrupar explícitamente a nivel de género
+ps_genus <- tax_glom(ps, taxrank = "Genus")
+
+# Normalizar las muestras usando la mediana de los conteos
+total <- median(sample_sums(ps_genus))
+standf <- function(x, t = total) round(t * (x / sum(x)))
+ps_normalized <- transform_sample_counts(ps_genus, standf)
+
+# Transformar a objeto `microeco`
+micro_genus <- phyloseq2meco(ps_normalized)
+micro_genus$tidy_dataset()
+
+# Separar en grupos según metadata
+micro_winter <- clone(micro_genus)
+micro_summer <- clone(micro_genus)
+micro_bulk <- clone(micro_genus)
+
+micro_winter$sample_table <- subset(micro_winter$sample_table, Station == "Winter")
+micro_summer$sample_table <- subset(micro_summer$sample_table, Station == "Summer")
+micro_bulk$sample_table <- subset(micro_bulk$sample_table, Site == "Bulk")
+
+micro_winter$tidy_dataset()
+micro_summer$tidy_dataset()
+micro_bulk$tidy_dataset()
+
+# Función para generar redes de correlación
+generate_network <- function(dataset, group_name, filepath) {
+  network <- trans_network$new(
+    dataset = dataset,
+    cor_method = "sparcc",
+    use_sparcc_method = "SpiecEasi",
+    filter_thres = 0.0005
+  )
+  
+  # Calcular la red con parámetros específicos
+  network$cal_network(COR_p_thres = 0.05, COR_cut = 0.5, COR_optimization = TRUE)
+  
+  # Detectar módulos en la red
+  network$cal_module(method = "cluster_louvain")
+  
+  # Guardar la red en formato GEXF para Gephi
+  network$save_network(filepath = filepath)
+  
+  message(paste("Red para", group_name, "guardada en", filepath))
+}
+
+# Generar y exportar las redes para cada grupo
+generate_network(micro_winter, "Winter", "network_winter_genus.gexf")
+generate_network(micro_summer, "Summer", "network_summer_genus.gexf")
+generate_network(micro_bulk, "Bulk", "network_bulk_genus.gexf")
+
+# Combinar datos de Winter y Summer
+micro_combined <- clone(micro_genus)
+
+# Filtrar muestras de Winter y Summer
+combined_samples <- subset(micro_genus$sample_table, Station %in% c("Winter", "Summer"))
+
+# Validar taxones compartidos
+winter_taxa <- rownames(micro_winter$tax_table)
+summer_taxa <- rownames(micro_summer$tax_table)
+shared_taxa <- intersect(winter_taxa, summer_taxa)
+message("Número de taxones compartidos: ", length(shared_taxa))
+
+# Asignar muestras filtradas al objeto combinado
+micro_combined$sample_table <- combined_samples
+micro_combined$tidy_dataset()
+
+# Generar la red combinada
+generate_network(micro_combined, "Winter_Summer", "network_winter_summer_genus.gexf")
+
+
+```
+
+FAPROTAX
+
+```{r}
+library(microeco)
+
+# Extraer componentes del objeto phyloseq ya filtrado y procesado (ej. physeq_rarefaccionada)
+otu_tab <- as.data.frame(otu_table(physeq_rarefaccionada))
+tax_tab <- as.data.frame(tax_table(physeq_rarefaccionada))
+sample_tab <- as.data.frame(sample_data(physeq_rarefaccionada))
+
+# Crear el objeto microtable de forma explícita
+mt <- microtable$new(otu_table = otu_tab, tax_table = tax_tab, sample_table = sample_tab)
+mt$tidy_dataset()
+
+
+```
+```{r}
+# Crear el objeto trans_func
+t2 <- trans_func$new(dataset = mt)
+
+# Calcular las funciones usando FAPROTAX
+t2$cal_spe_func(prok_database = "FAPROTAX")
+
+```
+```{r}
+t2$res_spe_func
+
+```
+```{r}
+# Sin ponderar por abundancia
+t2$cal_spe_func_perc(abundance_weighted = FALSE)
+
+# Tabla con porcentajes de OTUs con cada función
+head(t2$res_spe_func_perc)
+
+```
+```{r}
+# (opcional) transformar a formato largo para ggplot
+t2$trans_spe_func_perc()
+
+# Gráfico de barras
+t2$plot_spe_func_perc()
+
+```
+```{r}
+t2 <- trans_func$new(dataset = mt)
+t2$cal_spe_func(prok_database = "FAPROTAX")
+t2$cal_spe_func_perc(abundance_weighted = FALSE)
+t2$trans_spe_func_perc()
+
+```
+```{r}
+library(dplyr)
+library(tibble)
+
+# Asegúrate de tener la tabla larga disponible
+func_perc_long <- t2$res_spe_func_perc_trans %>%
+  rename(Sample = sampname)
+
+# Agregar información de Station desde metadata (dentro del objeto mt)
+sample_tab <- mt$sample_table %>%
+  rownames_to_column(var = "Sample")
+
+# Unir ambas tablas por Sample
+func_perc_long <- left_join(func_perc_long, sample_tab, by = "Sample")
+
+```
+```{r}
+t2$cal_spe_func(fungi_database = "FUNGuild")
+# o:
+t2$cal_spe_func(fungi_database = "FungalTraits")
+
+```
+```{r}
+library(ggplot2)
+
+ggplot(func_perc_long, aes(x = Station, y = value, fill = variable)) +
+  geom_bar(stat = "summary", fun = "mean", position = "stack") +
+  labs(
+    x = "Station",
+    y = "Mean % of OTUs with Function",
+    fill = "Function",
+    title = "Predicted Functional Profiles by Station (FAPROTAX)"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+```
+```{r}
+# Seleccionar las funciones más frecuentes
+top_functions <- func_perc_long %>%
+  group_by(variable) %>%
+  summarize(mean_value = mean(value, na.rm = TRUE)) %>%
+  arrange(desc(mean_value)) %>%
+  slice_head(n = 10) %>%
+  pull(variable)
+
+# Filtrar la tabla larga
+func_filtered <- func_perc_long %>%
+  filter(variable %in% top_functions)
+
+# Graficar solo funciones top
+ggplot(func_filtered, aes(x = Station, y = value, fill = variable)) +
+  geom_bar(stat = "summary", fun = mean, position = "stack") +
+  labs(
+    title = "Top 10 Predicted Functions by Station",
+    x = "Station",
+    y = "Mean % of OTUs with Function",
+    fill = "Function"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    legend.position = "right"
+  )
+
+```
+```{r}
+library(tibble)
+library(dplyr)
+library(ggplot2)
+
+# Asegurarte de tener la tabla en formato largo
+t2$trans_spe_func_perc()
+
+# Preparar tabla larga con metadata
+func_heatmap <- t2$res_spe_func_perc_trans %>%
+  rename(Sample = sampname, Function = variable, Percentage = value) %>%
+  left_join(mt$sample_table %>% rownames_to_column(var = "Sample"), by = "Sample")
+
+# Calcular porcentaje medio por función y Station
+func_station_mean <- func_heatmap %>%
+  group_by(Station, Function) %>%
+  summarise(MeanPercentage = mean(Percentage, na.rm = TRUE), .groups = "drop")
+
+```
+```{r}
+ggplot(func_station_mean, aes(x = Station, y = Function, fill = MeanPercentage)) +
+  geom_tile(color = "white") +
+  scale_fill_gradient(name = "Percentage (%)", low = "white", high = "#990033") +
+  labs(
+    title = "",
+    x = "Station", y = "Function"
+  ) +
+  theme_minimal(base_size = 13) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    panel.grid = element_blank()
+  )
+
+```
+```{r}
+table(mt$sample_table$Station, useNA = "always")
+
+```
+```{r}
+# CONVERSIÓN DIRECTA Y SEGURA
+sample_tab_clean <- as.data.frame(as(mt$sample_table, "data.frame"))
+
+# Asegurarse de que los nombres de muestra estén como columna
+sample_tab_clean <- tibble::rownames_to_column(sample_tab_clean, var = "Sample")
+
+# Limpiar nombres de muestra y Station
+sample_tab_clean <- sample_tab_clean %>%
+  mutate(
+    Sample = trimws(Sample),
+    Station = trimws(Station)
+  )
+
+
+```
+```{r}
+func_clean <- t2$res_spe_func_perc_trans %>%
+  rename(Sample = sampname, Function = variable, Percentage = value) %>%
+  mutate(Sample = trimws(Sample))
+
+```
+```{r}
+# Unir funciones con metadatos
+func_heatmap <- left_join(func_clean, sample_tab_clean, by = "Sample")
+
+# Agrupar y calcular media por Station y función
+func_station_mean <- func_heatmap %>%
+  group_by(Station, Function) %>%
+  summarise(MeanPercentage = mean(Percentage, na.rm = TRUE), .groups = "drop") %>%
+  filter(!is.na(Station))
+
+# Ordenar niveles de Station
+func_station_mean$Station <- factor(func_station_mean$Station, levels = c("Bulk", "Summer", "Winter"))
+
+# Crear el heatmap final
+ggplot(func_station_mean, aes(x = Station, y = Function, fill = MeanPercentage)) +
+  geom_tile(color = "white") +
+  scale_fill_gradient(name = "Percentage (%)", low = "white", high = "#990033") +
+  labs(
+    title = "",
+    x = "Station", y = "Function"
+  ) +
+  theme_minimal(base_size = 13) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    panel.grid = element_blank()
+  )
+
+```
+```{r}
+env_data <- read.csv("Metadata_extendida_con_variables_de_suelo (2).csv", row.names = 1)
+
+# Verificar columnas y limpiar
+str(env_data)
+
+```
+```{r}
+# Convertir Station y Site a factor si es necesario
+env_data$Station <- trimws(env_data$Station)
+env_data$Site <- trimws(env_data$Site)
+
+# Seleccionar variables ambientales numéricas
+env_numeric <- env_data %>%
+  select(where(is.numeric))
+
+```
+```{r}
+# Crear objeto trans_env
+t3 <- trans_env$new(dataset = mt, add_data = env_numeric)
+
+# Calcular correlaciones (Spearman por defecto)
+t3$cal_cor(add_abund_table = t2$res_spe_func_perc, cor_method = "spearman")
+```
+
+```{r}
+t3$plot_cor(cluster_ggplot = "both")
+
+```
+
+```{r}
+# Supongamos que ya creaste el objeto 'mt' con filtrado y limpieza como antes
+
+# Variables ambientales seleccionadas
+vars_env <- c("N", "P", "K", "OM", "pH")
+
+# Crear objeto trans_env con tus datos y variables seleccionadas
+t1 <- trans_env$new(dataset = mt, add_data = env_data[, vars_env])
+
+# --- db-RDA usando Bray-Curtis ---
+t1$cal_ordination(method = "dbRDA", use_measure = "bray")
+
+# Mostrar resultados originales
+t1$trans_ordination()
+
+# Primer gráfico de ordination coloreado por estación
+t1$plot_ordination(plot_color = "Station")
+
+# Ajustar la longitud de flechas para mejorar la visualización
+t1$trans_ordination(adjust_arrow_length = TRUE, max_perc_env = 1.5)
+
+# Segundo gráfico con flechas ajustadas
+t1$plot_ordination(plot_color = "Station")
+
+# --- Evaluación estadística del modelo de ordenación ---
+t1$cal_ordination_anova()
+print(t1$res_ordination_anova)
+
+# --- Evaluar el aporte de cada variable ambiental (envfit) ---
+t1$cal_ordination_envfit()
+print(t1$res_ordination_envfit)
+
+# --- RDA a nivel de Género (Genus) ---
+t1$cal_ordination(method = "RDA", taxa_level = "Genus")
+
+# Mostrar top 10 géneros y ajustar flechas de variables y géneros
+t1$trans_ordination(
+  show_taxa = 10,
+  adjust_arrow_length = TRUE,
+  max_perc_env = 1.5,
+  max_perc_tax = 1.5,
+  min_perc_env = 0.2,
+  min_perc_tax = 0.2
+)
+
+# Gráfico final con variables ambientales y géneros principales
+t1$plot_ordination(plot_color = "Station")
+
+```
+```{r}
+# Verificar variables numéricas disponibles
+numeric_vars <- env_data %>%
+  select(where(is.numeric)) %>%
+  colnames()
+
+# Crear objeto trans_env usando todas las variables numéricas del archivo de metadatos extendido
+t1 <- trans_env$new(dataset = mt, add_data = env_data[, numeric_vars])
+
+# --- Análisis db-RDA (con Bray-Curtis) ---
+t1$cal_ordination(method = "dbRDA", use_measure = "bray")
+
+# Visualizar resultados iniciales
+t1$trans_ordination()
+t1$plot_ordination(plot_color = "Station")  # Puedes usar "Site" o "Group" también
+
+# Ajustar flechas de variables para mejorar visualización
+t1$trans_ordination(adjust_arrow_length = TRUE, max_perc_env = 1.5)
+t1$plot_ordination(plot_color = "Station")
+
+# --- Evaluación estadística del modelo ---
+t1$cal_ordination_anova()
+print(t1$res_ordination_anova)
+
+# --- Aporte individual de variables ambientales (envfit) ---
+t1$cal_ordination_envfit()
+print(t1$res_ordination_envfit)
+
+# --- RDA a nivel de Género ---
+t1$cal_ordination(method = "RDA", taxa_level = "Genus")
+
+# Mostrar top 10 géneros y ajustar flechas (variables + géneros)
+t1$trans_ordination(
+  show_taxa = 5,
+  adjust_arrow_length = TRUE,
+  max_perc_env = 1.5,
+  max_perc_tax = 1.5,
+  min_perc_env = 0.2,
+  min_perc_tax = 0.2
+)
+
+# Gráfico final con variables ambientales y géneros más explicativos
+t1$plot_ordination(plot_color = "Station")
+
+```
+
+```{r}
+# Instalar si falta
+# install.packages(c("microeco", "tidyverse", "GGally", "gridExtra"))
+
+library(microeco)
+library(tidyverse)
+library(GGally)
+library(gridExtra)
+
+# 1. Cargar archivos
+otu_tab <- read.csv("feature-table.csv", row.names = 1, check.names = FALSE)
+tax_tab <- read.csv("taxonomy.csv", row.names = 1)
+env_data <- read.csv("Metadata_extendida_con_variables_de_suelo (2).csv", row.names = 1)
+
+# 2. Eliminar OTUs y muestras con suma total 0
+otu_tab <- otu_tab[rowSums(otu_tab) > 0, ]
+otu_tab <- otu_tab[, colSums(otu_tab) > 0]
+
+# 3. Asegurar consistencia entre tablas
+common_samples <- intersect(colnames(otu_tab), rownames(env_data))
+otu_tab <- otu_tab[, common_samples]
+env_data <- env_data[common_samples, ]
+tax_tab <- tax_tab[rownames(otu_tab), ]
+
+# 4. Crear objeto microtable
+mt <- microtable$new(
+  otu_table = otu_tab,
+  tax_table = tax_tab,
+  sample_table = env_data
+)
+mt$tidy_dataset()
+
+# 5. Seleccionar y limpiar variables ambientales
+vars_env <- c("N", "P", "K", "OM", "pH")
+env_selected <- env_data[, vars_env]
+
+# Reemplazar ceros o NAs por un valor pequeño para evitar errores en modelado
+env_selected[env_selected == 0 | is.na(env_selected)] <- 1e-6
+
+# Asegurar que todas las columnas son numéricas
+env_selected <- data.frame(lapply(env_selected, as.numeric), row.names = rownames(env_selected))
+
+# 6. Crear objeto trans_env
+t_env <- trans_env$new(dataset = mt, add_data = env_selected)
+
+# 7. Autocorrelación por estación
+t_env$cal_autocor(group = "Station")
+
+# 8. Análisis dbRDA
+t_env$cal_ordination(method = "dbRDA", use_measure = "bray")
+t_env$trans_ordination(adjust_arrow_length = TRUE, max_perc_env = 1.5)
+
+# 9. Gráfico RDA coloreado por estación
+t_env$plot_ordination(plot_color = "Station")
